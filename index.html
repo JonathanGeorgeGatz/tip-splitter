@@ -1,0 +1,471 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Tip Splitter</title>
+<style>
+:root{--ink:#1c2420;--paper:#f4f2ec;--card:#ffffff;--accent:#216E39;--accent2:#A97E1C;--bad:#9c2b2b;--line:#d8d4c8}
+@media (prefers-color-scheme: dark){:root:not([data-theme=light]){--ink:#e8e6df;--paper:#161a17;--card:#1f2621;--line:#39423b;--accent:#4fa36b;--accent2:#cfa23a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 "Avenir Next","Segoe UI",system-ui,sans-serif}
+header{background:var(--accent);color:#fff;padding:14px 20px;display:flex;flex-wrap:wrap;gap:10px 24px;align-items:baseline}
+header h1{margin:0;font-size:22px;letter-spacing:.3px}
+header .sub{opacity:.85;font-size:13px}
+.badge{background:var(--accent2);color:#fff;font-size:11px;padding:2px 8px;border-radius:9px;letter-spacing:.4px}
+main{max-width:1180px;margin:0 auto;padding:18px 16px 60px}
+.strip{display:flex;flex-wrap:wrap;gap:12px;margin:14px 0}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;min-width:150px;flex:1}
+.tile .k{font-size:12px;text-transform:uppercase;letter-spacing:.6px;opacity:.7}
+.tile .v{font-size:26px;font-weight:700;margin-top:2px}
+.tile.good .v{color:var(--accent)}
+.tile.warn .v{color:var(--accent2)}
+.tile.bad .v{color:var(--bad)}
+h2{font-size:16px;margin:22px 0 8px;border-bottom:2px solid var(--accent);display:inline-block;padding-bottom:2px}
+table{border-collapse:collapse;width:100%;background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+th,td{padding:7px 10px;text-align:left;border-bottom:1px solid var(--line);font-size:14px}
+th{background:color-mix(in srgb,var(--accent) 12%,var(--card));font-size:12px;text-transform:uppercase;letter-spacing:.5px}
+td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
+textarea{width:100%;min-height:130px;font:12px/1.45 ui-monospace,Menlo,monospace;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:800px){.cols{grid-template-columns:1fr}}
+.settings{display:flex;flex-wrap:wrap;gap:14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.settings label{font-size:13px;display:flex;gap:6px;align-items:center}
+input[type=number],input[type=date]{width:90px;padding:4px;border:1px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink)}
+input[type=date]{width:140px}
+button{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:9px 18px;font-size:15px;cursor:pointer}
+button.ghost{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+#trust{display:none;background:var(--bad);color:#fff;padding:14px 18px;border-radius:10px;font-weight:700;font-size:18px;margin:14px 0}
+#fatal{display:none;background:var(--bad);color:#fff;padding:14px 18px;border-radius:10px;font-weight:700;margin:14px 0}
+.note{font-size:13px;opacity:.75}
+ul.flat{margin:6px 0;padding-left:20px;font-size:14px}
+.ok{color:var(--accent);font-weight:700}
+footer{margin-top:40px;font-size:12px;opacity:.65}
+.day{margin:10px 0}
+.day h3{margin:10px 0 4px;font-size:14px}
+</style>
+</head>
+<body>
+<header>
+  <h1>The Tip Splitter</h1>
+  <span class="sub">tip pools split by the minute, to the cent — managers never included</span>
+  <span class="badge">SAMPLE DATA — fictional</span>
+</header>
+<main>
+  <div id="fatal"></div>
+  <div id="trust">DO NOT TRUST THIS SHEET — a displayed number no longer matches the raw inputs. The payout sheet is withheld.</div>
+
+  <div class="strip" id="tiles"></div>
+
+  <h2>Weekly payout sheet</h2>
+  <table id="week"><thead><tr><th>Employee</th><th class="r">Pool payout</th><th class="r">Tip-out</th><th class="r">Week total</th></tr></thead><tbody></tbody></table>
+  <p class="note" id="recon"></p>
+
+  <h2>Day by day</h2>
+  <div id="daysbox"></div>
+
+  <h2>Refused rows (fix these, then run again)</h2>
+  <ul class="flat" id="refusals"></ul>
+
+  <h2>Judgment pile (a human decides)</h2>
+  <ul class="flat" id="judgments"></ul>
+
+  <h2>Excluded by law</h2>
+  <ul class="flat" id="excluded"></ul>
+
+  <h2>Settings</h2>
+  <div class="settings" id="settingsui">
+    <label>Window <input type="date" id="ws"> to <input type="date" id="we"></label>
+    <label>Kitchen tip-out % <input type="number" id="tpct" min="0" max="50"></label>
+    <label>Server pts <input type="number" id="pS" min="0"></label>
+    <label>Bartender pts <input type="number" id="pB" min="0"></label>
+    <label>Busser pts <input type="number" id="pU" min="0"></label>
+    <label><input type="checkbox" id="cash"> declared cash joins the pool</label>
+    <label><input type="checkbox" id="mid"> split shifts at midnight</label>
+    <button id="run">Run the split</button>
+    <button class="ghost" id="demo">Tamper demo (wreck a number on purpose)</button>
+  </div>
+
+  <h2>Your data</h2>
+  <div class="cols">
+    <div><p class="note">Shifts — date,employee,role,start,end (24h; an end before its start crosses midnight)</p><textarea id="shifts"></textarea></div>
+    <div><p class="note">Tips — date,card_tips,cash_tips (one row per day)</p><textarea id="tips"></textarea></div>
+  </div>
+
+  <footer>Free giveaway from “Build It With AI”. Every name and number on this page is fictional sample data (@example.com). The split runs entirely in your browser; nothing is uploaded. It splits what you give it — keep the clock data and the tips honest, and have a human read the judgment pile. Not legal advice: tip-pool law varies by state; managers and supervisors never take from the pool (FLSA 3(m)(2)(B)).</footer>
+</main>
+<script>/* The Tip Splitter — engine v3 (the law in LAW.md). Integer cents everywhere.
+   Works in the browser (window.TipEngine) and in Node (module.exports). */
+(function (root) {
+  "use strict";
+
+  function parseMoney(s) {
+    if (typeof s === "number") s = String(s);
+    if (typeof s !== "string") return null;
+    const t = s.trim().replace(/^\$/, "").replace(/,/g, "");
+    if (!/^\d+(\.\d{1,2})?$/.test(t)) return null;
+    const [d, c = ""] = t.split(".");
+    return parseInt(d, 10) * 100 + (c.length === 0 ? 0 : parseInt((c + "0").slice(0, 2), 10));
+  }
+
+  function parseTime(s) {
+    if (typeof s !== "string") return null;
+    const m = s.trim().match(/^(\d{1,2}):(\d{2})$/);
+    if (!m) return null;
+    const h = parseInt(m[1], 10), mi = parseInt(m[2], 10);
+    if (h > 23 || mi > 59) return null;
+    return h * 60 + mi;
+  }
+
+  function parseDate(s) {
+    if (typeof s !== "string") return null;
+    const m = s.trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return null;
+    const y = +m[1], mo = +m[2], d = +m[3];
+    if (mo < 1 || mo > 12 || d < 1 || d > 31) return null;
+    return s.trim();
+  }
+
+  function nextDate(iso) {
+    const [y, m, d] = iso.split("-").map(Number);
+    const dt = new Date(Date.UTC(y, m - 1, d));
+    dt.setUTCDate(dt.getUTCDate() + 1);
+    return dt.toISOString().slice(0, 10);
+  }
+
+  function parseCSV(text) {
+    // simple CSV: no quoted fields needed for our formats
+    const lines = text.replace(/\r/g, "").split("\n").filter(l => l.trim() !== "");
+    const header = lines[0].split(",").map(h => h.trim());
+    return lines.slice(1).map((l, i) => {
+      const cells = l.split(",").map(c => c.trim());
+      const row = { __line: i + 2, __raw: l };
+      header.forEach((h, k) => (row[h] = cells[k] !== undefined ? cells[k] : ""));
+      return row;
+    });
+  }
+
+  // Largest remainder split of `amount` cents by integer weights map {name: w}
+  function largestRemainder(amount, weights) {
+    const names = Object.keys(weights).sort();
+    const W = names.reduce((s, n) => s + weights[n], 0);
+    if (W <= 0 || amount < 0) return null;
+    const out = {}, rem = [];
+    let assigned = 0;
+    for (const n of names) {
+      const prod = amount * weights[n];
+      const base = Math.floor(prod / W);
+      out[n] = base;
+      assigned += base;
+      rem.push([prod % W, n]);
+    }
+    let leftover = amount - assigned;
+    rem.sort((a, b) => (b[0] - a[0]) || (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0));
+    for (let i = 0; leftover > 0; i = (i + 1) % rem.length) {
+      out[rem[i][1]] += 1;
+      leftover -= 1;
+    }
+    return out;
+  }
+
+  function audit(shiftsText, tipsText, settings) {
+    const refusals = [], judgments = [], excluded = [];
+    const S = settings;
+    // rule 5 fatal check
+    for (const r of S.excluded_roles || []) {
+      if ((S.pooled_roles && r in S.pooled_roles) || (S.tipout_roles && S.tipout_roles[r])) {
+        return { fatal: "Settings place excluded role \"" + r + "\" in a pool. Managers and supervisors may not take from the tip pool. Nothing was computed.", refusals, judgments };
+      }
+    }
+    const ws = S.window_start, we = S.window_end;
+    const inWindow = d => d >= ws && d <= we;
+
+    // ---- shifts ----
+    const shiftRows = parseCSV(shiftsText);
+    const seen = new Set();
+    // minutes[date][employee][role] = minutes
+    const minutes = {};
+    const addMin = (date, emp, role, min) => {
+      if (min <= 0) return;
+      if (!inWindow(date)) {
+        judgments.push({ kind: "spill", detail: emp + " has " + min + " min landing on " + date + ", outside the window", date });
+        return;
+      }
+      minutes[date] = minutes[date] || {};
+      minutes[date][emp] = minutes[date][emp] || {};
+      minutes[date][emp][role] = (minutes[date][emp][role] || 0) + min;
+    };
+
+    for (const row of shiftRows) {
+      const date = parseDate(row.date);
+      if (!date) { refusals.push({ kind: "shift", line: row.__line, reason: "unreadable date \"" + row.date + "\"", raw: row.__raw }); continue; }
+      const key = [date, row.employee, row.role, row.start, row.end].join("|");
+      if (seen.has(key)) { refusals.push({ kind: "shift", line: row.__line, reason: "duplicate row (same shift already listed)", raw: row.__raw }); continue; }
+      seen.add(key);
+      const st = parseTime(row.start), en = parseTime(row.end);
+      if (st === null || en === null) { refusals.push({ kind: "shift", line: row.__line, reason: "unreadable time \"" + (st === null ? row.start : row.end) + "\"", raw: row.__raw }); continue; }
+      if (st === en) { refusals.push({ kind: "shift", line: row.__line, reason: "zero-length shift", raw: row.__raw }); continue; }
+      const role = row.role, emp = row.employee;
+      if ((S.excluded_roles || []).includes(role)) {
+        excluded.push({ employee: emp, role, date, raw: row.__raw });
+        continue;
+      }
+      const pooled = S.pooled_roles && role in S.pooled_roles;
+      const tipoutR = S.tipout_roles && S.tipout_roles[role];
+      if (!pooled && !tipoutR) {
+        judgments.push({ kind: "unknown-role", detail: emp + " is a " + role + ", a role the settings do not place anywhere", date });
+        continue;
+      }
+      if (!inWindow(date)) { judgments.push({ kind: "out-of-window", detail: "shift for " + emp + " on " + date + " is outside the audit window", date }); continue; }
+      if (en > st) {
+        addMin(date, emp, role, en - st);
+      } else {
+        // crosses midnight
+        if (S.midnight_rule === "startday") {
+          addMin(date, emp, role, (1440 - st) + en);
+        } else {
+          addMin(date, emp, role, 1440 - st);
+          addMin(nextDate(date), emp, role, en);
+        }
+      }
+    }
+
+    // ---- tips ----
+    const tipRows = parseCSV(tipsText);
+    const pools = {}; // date -> {card, cash, pool}
+    for (const row of tipRows) {
+      const date = parseDate(row.date);
+      if (!date) { refusals.push({ kind: "tips", line: row.__line, reason: "unreadable date \"" + row.date + "\"", raw: row.__raw }); continue; }
+      if (pools[date]) { refusals.push({ kind: "tips", line: row.__line, reason: "duplicate tips row for " + date + " (first row stands)", raw: row.__raw }); continue; }
+      const card = parseMoney(row.card_tips), cash = parseMoney(row.cash_tips === "" ? "0" : row.cash_tips);
+      if (card === null || cash === null) { refusals.push({ kind: "tips", line: row.__line, reason: "unreadable amount \"" + (card === null ? row.card_tips : row.cash_tips) + "\"", raw: row.__raw }); continue; }
+      if (!inWindow(date)) { judgments.push({ kind: "out-of-window", detail: "tips row for " + date + " is outside the audit window", date }); continue; }
+      pools[date] = { card, cash, pool: card + (S.cash_in_pool ? cash : 0) };
+    }
+
+    // ---- per-day distribution ----
+    const days = {};
+    const weekTotals = {};
+    const addTotal = (emp, c) => { weekTotals[emp] = (weekTotals[emp] || 0) + c; };
+    const dates = Object.keys(pools).sort();
+    let totPool = 0, totPaid = 0, totTipout = 0;
+    for (const date of dates) {
+      const { card, cash, pool } = pools[date];
+      const dayMin = minutes[date] || {};
+      // split minutes into pooled and tipout sides
+      const poolW = {}, tipMin = {};
+      const minByEmp = {};
+      for (const emp of Object.keys(dayMin)) {
+        for (const role of Object.keys(dayMin[emp])) {
+          const min = dayMin[emp][role];
+          minByEmp[emp] = (minByEmp[emp] || 0) + min;
+          if (S.pooled_roles && role in S.pooled_roles) {
+            poolW[emp] = (poolW[emp] || 0) + min * S.pooled_roles[role];
+          } else if (S.tipout_roles && S.tipout_roles[role]) {
+            tipMin[emp] = (tipMin[emp] || 0) + min;
+          }
+        }
+      }
+      const W = Object.values(poolW).reduce((a, b) => a + b, 0);
+      if (pool > 0 && W === 0) {
+        judgments.push({ kind: "no-eligible-staff", detail: date + " has a $" + (pool / 100).toFixed(2) + " pool and no eligible pooled minutes; nothing distributed", date });
+        continue;
+      }
+      let tipout = 0, tipShares = {};
+      const haveTip = Object.keys(tipMin).length > 0;
+      if (S.tipout_pct > 0 && haveTip) {
+        const raw = pool * S.tipout_pct; // cents * pct; /100 = cents of tip-out
+        tipout = Math.floor(raw / 100); const r = raw % 100;
+        if (r * 2 >= 100) tipout += 1;
+        tipShares = largestRemainder(tipout, tipMin) || {};
+      } else if (S.tipout_pct > 0 && !haveTip) {
+        judgments.push({ kind: "tipout-skipped", detail: date + ": no tip-out staff on the clock; the whole pool went to the main pool", date });
+      }
+      const payouts = largestRemainder(pool - tipout, poolW) || {};
+      const paid = Object.values(payouts).reduce((a, b) => a + b, 0);
+      const tpaid = Object.values(tipShares).reduce((a, b) => a + b, 0);
+      if (paid + tpaid !== pool) {
+        return { fatal: "internal reconciliation failed on " + date, refusals, judgments };
+      }
+      for (const [e, c] of Object.entries(payouts)) addTotal(e, c);
+      for (const [e, c] of Object.entries(tipShares)) addTotal(e, c);
+      totPool += pool; totPaid += paid; totTipout += tpaid;
+      days[date] = { card, cash, pool, tipout_total: tpaid, tipout_shares: tipShares, payouts, minutes: dayMin, minutes_by_emp: minByEmp };
+    }
+
+    const reconciles = (totPaid + totTipout === totPool) &&
+      Object.values(weekTotals).reduce((a, b) => a + b, 0) === totPool;
+    return {
+      days, week_totals: weekTotals, refusals, judgments, excluded,
+      totals: { pool: totPool, paid: totPaid, tipout: totTipout },
+      reconciles
+    };
+  }
+
+  const api = { parseMoney, parseTime, parseDate, nextDate, parseCSV, largestRemainder, audit };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  else root.TipEngine = api;
+})(typeof self !== "undefined" ? self : this);
+</script>
+<script>
+const SAMPLE_SHIFTS = `date,employee,role,start,end
+2026-10-19,Maya,Server,10:30,16:00
+2026-10-19,Dev,Server,16:00,22:00
+2026-10-19,Felix,Busser,16:00,21:30
+2026-10-19,Oksana,Kitchen,09:30,17:30
+2026-10-19,Walt,Manager,09:00,17:00
+2026-10-20,Imani,Server,10:30,16:30
+2026-10-20,Carmen,Server,16:00,22:00
+2026-10-20,Theo,Bartender,15:00,22:00
+2026-10-20,Marco,Kitchen,10:00,18:00
+2026-10-21,Maya,Server,10:30,16:00
+2026-10-21,Dev,Server,16:00,22:30
+2026-10-21,Felix,Busser,17:00,22:00
+2026-10-21,Oksana,Kitchen,10:00,18:00
+2026-10-21,Carmen,Server,7pm-ish,22:00
+2026-10-22,Imani,Server,10:30,17:00
+2026-10-22,Carmen,Server,16:30,22:00
+2026-10-22,Theo,Bartender,15:00,21:30
+2026-10-22,Marco,Kitchen,10:00,18:30
+2026-10-22,Marco,Kitchen,10:00,18:30
+2026-10-23,Maya,Server,11:00,17:00
+2026-10-23,Imani,Server,18:00,01:30
+2026-10-23,Dev,Server,17:00,23:00
+2026-10-23,Felix,Busser,17:30,23:00
+2026-10-23,Theo,Bartender,16:00,23:30
+2026-10-23,Oksana,Kitchen,11:00,19:00
+2026-10-23,Walt,Manager,10:00,18:00
+2026-10-24,Carmen,Server,10:00,16:30
+2026-10-24,Maya,Server,16:00,22:30
+2026-10-24,Theo,Bartender,15:30,23:00
+2026-10-24,Felix,Busser,16:00,22:00
+2026-10-24,Marco,Kitchen,09:30,18:00
+2026-10-25,Dev,Server,10:00,16:00
+2026-10-25,Imani,Server,15:30,21:00
+2026-10-25,Oksana,Kitchen,09:30,16:30
+2026-11-02,Carmen,Server,10:00,16:00
+`;
+const SAMPLE_TIPS = `date,card_tips,cash_tips
+2026-10-19,412.80,0
+2026-10-20,391.45,0
+2026-10-21,436.20,0
+2026-10-22,4I8.60,0
+2026-10-23,684.75,0
+2026-10-24,721.30,180.00
+2026-10-25,358.15,0
+`;
+const DEFAULTS = {
+  "window_start": "2026-10-19",
+  "window_end": "2026-10-25",
+  "pooled_roles": {"Server": 10, "Bartender": 10, "Busser": 5},
+  "tipout_roles": {"Kitchen": true},
+  "tipout_pct": 10,
+  "excluded_roles": ["Manager", "Owner"],
+  "cash_in_pool": true,
+  "midnight_rule": "split"
+};
+
+const $ = id => document.getElementById(id);
+const money = c => "$" + (c/100).toLocaleString("en-US", {minimumFractionDigits:2, maximumFractionDigits:2});
+let model = null, tampered = false;
+
+function settingsFromUI(){
+  return {
+    window_start: $("ws").value, window_end: $("we").value,
+    pooled_roles: {Server:+$("pS").value, Bartender:+$("pB").value, Busser:+$("pU").value},
+    tipout_roles: {Kitchen:true},
+    tipout_pct: +$("tpct").value,
+    excluded_roles: ["Manager","Owner"],
+    cash_in_pool: $("cash").checked,
+    midnight_rule: $("mid").checked ? "split" : "startday"
+  };
+}
+function uiFromSettings(S){
+  $("ws").value=S.window_start; $("we").value=S.window_end;
+  $("tpct").value=S.tipout_pct; $("pS").value=S.pooled_roles.Server;
+  $("pB").value=S.pooled_roles.Bartender; $("pU").value=S.pooled_roles.Busser;
+  $("cash").checked=S.cash_in_pool; $("mid").checked=S.midnight_rule==="split";
+}
+
+function render(r){
+  $("fatal").style.display = r.fatal ? "block" : "none";
+  if (r.fatal){ $("fatal").textContent = r.fatal; ["tiles","daysbox"].forEach(i=>$(i).innerHTML="");
+    $("week").tBodies[0].innerHTML=""; ["refusals","judgments","excluded"].forEach(i=>$(i).innerHTML="");
+    $("recon").textContent=""; return; }
+  const t=$("tiles"); t.innerHTML="";
+  const mk=(k,v,cls)=>{const d=document.createElement("div");d.className="tile "+(cls||"");d.innerHTML=`<div class="k">${k}</div><div class="v">${v}</div>`;t.appendChild(d);};
+  mk("Week pool", money(r.totals.pool), "good");
+  mk("Paid to the pool", money(r.totals.paid));
+  mk("Kitchen tip-out", money(r.totals.tipout), "warn");
+  mk("Refused rows", r.refusals.length, r.refusals.length? "bad":"good");
+  mk("Judgment pile", r.judgments.length, r.judgments.length? "warn":"good");
+  const tb=$("week").tBodies[0]; tb.innerHTML="";
+  const tipByEmp={}, payByEmp={};
+  for(const d of Object.values(r.days)){
+    for(const [e,c] of Object.entries(d.payouts)) payByEmp[e]=(payByEmp[e]||0)+c;
+    for(const [e,c] of Object.entries(d.tipout_shares)) tipByEmp[e]=(tipByEmp[e]||0)+c;
+  }
+  for(const e of Object.keys(r.week_totals).sort()){
+    const tr=document.createElement("tr");
+    tr.innerHTML=`<td>${e}</td><td class="r">${money(payByEmp[e]||0)}</td><td class="r">${money(tipByEmp[e]||0)}</td><td class="r"><b>${money(r.week_totals[e])}</b></td>`;
+    tb.appendChild(tr);
+  }
+  $("recon").innerHTML = r.reconciles
+    ? `<span class="ok">Re-adds to the cent:</span> payouts ${money(r.totals.paid)} + tip-out ${money(r.totals.tipout)} = pool ${money(r.totals.pool)}.`
+    : `<b>Does not re-add.</b>`;
+  const db=$("daysbox"); db.innerHTML="";
+  for(const [date,d] of Object.entries(r.days)){
+    const rows=Object.entries(d.payouts).map(([e,c])=>`<tr><td>${e}</td><td class="r">${(d.minutes_by_emp[e]||0)} min</td><td class="r">${money(c)}</td></tr>`).join("");
+    const tout=Object.entries(d.tipout_shares).map(([e,c])=>`<tr><td>${e} (tip-out)</td><td class="r">${(d.minutes_by_emp[e]||0)} min</td><td class="r">${money(c)}</td></tr>`).join("");
+    db.insertAdjacentHTML("beforeend", `<div class="day"><h3>${date} — pool ${money(d.pool)} (card ${money(d.card)}${d.cash? " + cash "+money(d.cash):""}) · tip-out ${money(d.tipout_total)}</h3><table><thead><tr><th>Who</th><th class="r">Minutes</th><th class="r">Gets</th></tr></thead><tbody>${rows}${tout}</tbody></table></div>`);
+  }
+  $("refusals").innerHTML = r.refusals.map(x=>`<li><b>${x.kind} line ${x.line}:</b> ${x.reason} — <code>${x.raw}</code></li>`).join("") || "<li>none</li>";
+  $("judgments").innerHTML = r.judgments.map(x=>`<li>${x.detail}</li>`).join("") || "<li>empty</li>";
+  $("excluded").innerHTML = r.excluded.map(x=>`<li>${x.employee} (${x.role}) on ${x.date} — never shares in the pool</li>`).join("") || "<li>none</li>";
+}
+
+function verifyPass(){
+  // recompute from the raw inputs and compare to what is displayed
+  const fresh = TipEngine.audit($("shifts").value, $("tips").value, settingsFromUI());
+  const same = JSON.stringify({d:fresh.days,w:fresh.week_totals,t:fresh.totals}) ===
+               JSON.stringify({d:model.days,w:model.week_totals,t:model.totals});
+  if (!same){
+    $("trust").style.display="block";
+    $("week").tBodies[0].innerHTML="";
+    $("recon").textContent="Payout sheet withheld.";
+    if (!tampered) console.error("verify pass tripped without the tamper demo — investigate");
+  } else {
+    $("trust").style.display="none";
+  }
+  return same;
+}
+
+function run(){
+  tampered=false;
+  model = TipEngine.audit($("shifts").value, $("tips").value, settingsFromUI());
+  render(model);
+  if(!model.fatal) verifyPass();
+  window.__model = model;
+}
+
+$("run").addEventListener("click", run);
+$("demo").addEventListener("click", ()=>{
+  if(!model || model.fatal) return;
+  tampered=true;
+  const days=Object.keys(model.days); if(!days.length) return;
+  const d=model.days[days[0]]; const emp=Object.keys(d.payouts)[0];
+  d.payouts[emp] += 1; // one cent, on purpose
+  model.week_totals[emp] += 1;
+  render(model);
+  const ok = verifyPass();
+  if (ok) console.error("TAMPER DEMO FAILED TO TRIP — the alarm is broken");
+});
+
+$("shifts").value = SAMPLE_SHIFTS.trim();
+$("tips").value = SAMPLE_TIPS.trim();
+uiFromSettings(DEFAULTS);
+run();
+window.__ready = true;
+</script>
+</body>
+</html>
