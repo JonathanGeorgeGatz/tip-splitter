@@ -4,96 +4,290 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Tip Splitter</title>
+<meta name="description" content="Free, offline tip-pool splitter: shifts + tips in, every dollar split by the minute and role points, kitchen tip-out paid, managers excluded, re-added to the cent.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23fbf8f0'/%3E%3Cpath d='M20 14h24M22 14c-1 6-6 10-6 22 0 10 5 16 16 16s16-6 16-16c0-12-5-16-6-22' fill='none' stroke='%232445a8' stroke-width='4' stroke-linecap='round'/%3E%3Cpath d='M18 38c4 2 24 2 28 0 0 8-5 12-14 12s-14-4-14-12z' fill='%23ff8fb8'/%3E%3Ctext x='32' y='34' font-size='14' font-family='sans-serif' font-weight='bold' text-anchor='middle' fill='%232445a8'%3E%24%3C/text%3E%3C/svg%3E">
+<!-- IDENTITY: "Notebook / Sketch" — dotted notebook paper, ballpoint ink, highlighter marks, sticky notes, hand-drawn jar. (11-27 identity rule) -->
 <style>
-:root{--ink:#1c2420;--paper:#f4f2ec;--card:#ffffff;--accent:#216E39;--accent2:#A97E1C;--bad:#9c2b2b;--line:#d8d4c8}
-@media (prefers-color-scheme: dark){:root:not([data-theme=light]){--ink:#e8e6df;--paper:#161a17;--card:#1f2621;--line:#39423b;--accent:#4fa36b;--accent2:#cfa23a}}
+:root{
+  --paper:#fbf8f0; --dots:rgba(36,69,168,.14); --sheet:#fffdf7; --ink:#1f2a44; --mute:#56607a; --dim:#8a91a5; --line:#e6e0d0; --rule:#c9d6f2;
+  --pen:#2445a8; --pen-ink:#ffffff; --hl:#ffb3cf; --hl2:#a7ecd0;
+  --stk-pink:#ffd6e5; --stk-mint:#d2f4e4; --stk-blue:#d6e6ff; --stk-ink:#2a2430;
+  --good:#1d7f52; --good-bg:#e1f4ea; --warn:#a85709; --warn-bg:#fdeedd; --bad:#c22f45; --bad-bg:#fde6ea;
+  --shadow:0 1px 1px rgba(31,42,68,.06),0 10px 24px -14px rgba(31,42,68,.35);
+  --f:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,"Helvetica Neue",Arial,sans-serif;
+  --h:"Marker Felt","Bradley Hand","Segoe Print","Ink Free","Chalkboard SE",cursive;
+  --m:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --paper:#1c1e23; --dots:rgba(233,230,220,.08); --sheet:#24272d; --ink:#ece8de; --mute:#b4b0a6; --dim:#85827a; --line:#363940; --rule:#33405e;
+  --pen:#9db7ff; --pen-ink:#141a2e; --hl:#a2456a; --hl2:#2f6b55;
+  --stk-pink:#4a2b3a; --stk-mint:#1f4136; --stk-blue:#25344f; --stk-ink:#f1ece3;
+  --good:#5bd39c; --good-bg:#16302a; --warn:#f0a65a; --warn-bg:#352514; --bad:#ff7d8f; --bad-bg:#3a1c23;
+  --shadow:0 1px 1px rgba(0,0,0,.3),0 12px 26px -14px rgba(0,0,0,.75);}}
+:root[data-theme=dark]{
+  --paper:#1c1e23; --dots:rgba(233,230,220,.08); --sheet:#24272d; --ink:#ece8de; --mute:#b4b0a6; --dim:#85827a; --line:#363940; --rule:#33405e;
+  --pen:#9db7ff; --pen-ink:#141a2e; --hl:#a2456a; --hl2:#2f6b55;
+  --stk-pink:#4a2b3a; --stk-mint:#1f4136; --stk-blue:#25344f; --stk-ink:#f1ece3;
+  --good:#5bd39c; --good-bg:#16302a; --warn:#f0a65a; --warn-bg:#352514; --bad:#ff7d8f; --bad-bg:#3a1c23;
+  --shadow:0 1px 1px rgba(0,0,0,.3),0 12px 26px -14px rgba(0,0,0,.75);}
 *{box-sizing:border-box}
-body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 "Avenir Next","Segoe UI",system-ui,sans-serif}
-header{background:var(--accent);color:#fff;padding:14px 20px;display:flex;flex-wrap:wrap;gap:10px 24px;align-items:baseline}
-header h1{margin:0;font-size:22px;letter-spacing:.3px}
-header .sub{opacity:.85;font-size:13px}
-.badge{background:var(--accent2);color:#fff;font-size:11px;padding:2px 8px;border-radius:9px;letter-spacing:.4px}
-main{max-width:1180px;margin:0 auto;padding:18px 16px 60px}
-.strip{display:flex;flex-wrap:wrap;gap:12px;margin:14px 0}
-.tile{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;min-width:150px;flex:1}
-.tile .k{font-size:12px;text-transform:uppercase;letter-spacing:.6px;opacity:.7}
-.tile .v{font-size:26px;font-weight:700;margin-top:2px}
-.tile.good .v{color:var(--accent)}
-.tile.warn .v{color:var(--accent2)}
-.tile.bad .v{color:var(--bad)}
-h2{font-size:16px;margin:22px 0 8px;border-bottom:2px solid var(--accent);display:inline-block;padding-bottom:2px}
-table{border-collapse:collapse;width:100%;background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden}
-th,td{padding:7px 10px;text-align:left;border-bottom:1px solid var(--line);font-size:14px}
-th{background:color-mix(in srgb,var(--accent) 12%,var(--card));font-size:12px;text-transform:uppercase;letter-spacing:.5px}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;color:var(--ink);font:15.5px/1.55 var(--f);-webkit-font-smoothing:antialiased;
+  background:radial-gradient(circle,var(--dots) 1.2px,transparent 1.4px) 0 0/22px 22px,var(--paper)}
+a{color:inherit}
+.wrap{max-width:1160px;margin:0 auto;padding:0 16px}
+@media(min-width:760px){.wrap{padding:0 28px}}
+/* brand bar */
+.bar{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--paper) 90%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:2px solid var(--rule)}
+.bar .wrap{display:flex;align-items:center;gap:12px;height:58px}
+.logo{flex:none;width:34px;height:34px;display:grid;place-items:center}
+.bar b{font:700 20px var(--h);letter-spacing:.01em;white-space:nowrap;color:var(--pen)}
+.sp{flex:1}
+.pill{font:600 12px var(--f);color:var(--good);border:1.5px dashed color-mix(in srgb,var(--good) 55%,transparent);border-radius:999px;padding:4px 10px;white-space:nowrap}
+.lnk{color:var(--mute);text-decoration:none;font-weight:650;font-size:14px;white-space:nowrap}
+.lnk:hover{color:var(--pen)}
+.tbtn{appearance:none;border:1.5px solid var(--line);background:var(--sheet);color:var(--ink);border-radius:50% 46% 52% 48%;width:36px;height:34px;font:700 14px var(--f);cursor:pointer}
+@media(max-width:640px){.hide-s{display:none}}
+/* hero */
+.hero{display:grid;gap:26px;align-items:center;padding:38px 0 26px}
+@media(min-width:900px){.hero{grid-template-columns:1.2fr 1fr}}
+.eyebrow{font:700 13px var(--f);letter-spacing:.12em;text-transform:uppercase;color:var(--pen)}
+h1{font:800 clamp(32px,5vw,54px)/1.04 var(--f);letter-spacing:-.03em;margin:10px 0 14px}
+h1 em{font-style:normal;background:linear-gradient(transparent 58%,var(--hl) 58%,var(--hl) 92%,transparent 92%);padding:0 .08em}
+.sub{color:var(--mute);font-size:17px;max-width:56ch;margin:0}
+.scrawl{font:22px/1.2 var(--h);color:var(--pen);margin-top:16px;display:flex;align-items:center;gap:10px}
+.scrawl svg{flex:none}
+@media(max-width:899px){.scrawl .arr{transform:rotate(90deg)}}
+/* jar card */
+.jarcard{position:relative;background:var(--sheet);border-radius:4px;box-shadow:var(--shadow);padding:22px 20px 18px;display:grid;grid-template-columns:150px 1fr;gap:16px;align-items:end;transform:rotate(.8deg)}
+.jarcard:before{content:"";position:absolute;top:-11px;left:50%;width:96px;height:22px;margin-left:-48px;background:color-mix(in srgb,var(--hl2) 70%,transparent);transform:rotate(-3deg);opacity:.85}
+.jarcard h3{margin:0 0 6px;font:22px/1.1 var(--h);color:var(--pen)}
+.jarlegend{list-style:none;margin:0;padding:0;display:grid;gap:3px;font-size:13.5px}
+.jarlegend li{display:flex;gap:8px;align-items:center;justify-content:space-between;border-bottom:1px dashed var(--line);padding:2px 0}
+.jarlegend li span:first-child{display:flex;align-items:center;gap:7px;font-family:var(--h);font-size:16px}
+.jarlegend i{width:11px;height:11px;border-radius:3px;display:inline-block;flex:none}
+.jarlegend b{font-variant-numeric:tabular-nums}
+.jarnote{font:16px var(--h);color:var(--mute)}
+@media(max-width:480px){.jarcard{grid-template-columns:110px 1fr}}
+/* sheets */
+.sheet{position:relative;background:var(--sheet);border-radius:0 0 6px 6px;box-shadow:var(--shadow);margin-top:12px}
+.sheet:before{content:"";position:absolute;left:0;right:0;top:-7px;height:8px;background:radial-gradient(circle at 7px 8px,var(--sheet) 6.5px,transparent 7px) 0 0/14px 8px repeat-x}
+.pad{padding:18px}
+.step{display:flex;align-items:center;gap:10px;margin:0 0 12px;font:700 15px var(--f)}
+.circ{display:inline-grid;place-items:center;width:28px;height:28px;border:2px solid var(--pen);color:var(--pen);border-radius:52% 46% 55% 44%;font:22px/1 var(--h);flex:none}
+.grid2{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:860px){.grid2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.drop{position:relative;display:flex;gap:14px;align-items:center;padding:16px;border:2px dashed color-mix(in srgb,var(--pen) 40%,var(--line));border-radius:10px 14px 9px 13px;cursor:pointer;transition:background .15s,border-color .15s;background:color-mix(in srgb,var(--paper) 50%,var(--sheet))}
+.drop:hover,.drop.over{border-color:var(--pen);background:color-mix(in srgb,var(--pen) 7%,var(--sheet))}
+.drop.loaded{border-style:solid;border-color:color-mix(in srgb,var(--good) 55%,var(--line))}
+.drop .ico{flex:none;width:46px;height:46px;display:grid;place-items:center;color:var(--pen)}
+.drop h4{margin:0;font-size:15px}
+.drop .hint{color:var(--mute);font-size:13px}
+.drop .cols{font:12px var(--m);color:var(--dim);margin-top:2px}
+.drop .state{font-weight:700;font-size:13px;color:var(--good);margin-top:3px}
+.drop .state:empty{display:none}
+.drop input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.drop:focus-within{outline:2px solid var(--pen);outline-offset:2px}
+details.paste{margin-top:8px}
+details.paste summary{cursor:pointer;color:var(--pen);font:17px var(--h);list-style:none}
+details.paste summary::-webkit-details-marker{display:none}
+details.paste summary:before{content:"✎ "}
+textarea{width:100%;min-height:150px;margin-top:8px;font:12px/1.5 var(--m);background:var(--sheet);color:var(--ink);border:1.5px solid var(--line);border-radius:6px;padding:10px;
+  background-image:linear-gradient(transparent 17px,var(--rule) 18px);background-size:100% 18px;background-attachment:local;line-height:18px}
+.note{font-size:13px;color:var(--mute);margin:0}
+/* settings */
+.settings{display:grid;gap:12px 18px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));align-items:end}
+.fld{display:flex;flex-direction:column;gap:2px}
+.fld.wide{grid-column:span 2;min-width:0}
+@media(max-width:560px){.fld.wide{grid-column:1/-1}}
+.dates input{flex:1;min-width:0}
+.grp{display:flex;flex-wrap:wrap;gap:10px}
+.fld label,.fld .lab{font:16px var(--h);color:var(--pen)}
+.fld input[type=number],.fld input[type=date]{font:650 15px var(--f);color:var(--ink);background:transparent;border:0;border-bottom:2px solid var(--rule);padding:4px 2px;border-radius:0;width:100%}
+.fld input:focus{outline:0;border-bottom-color:var(--pen)}
+.dates{display:flex;gap:8px;align-items:center}
+.dates span{font:16px var(--h);color:var(--mute)}
+.chk{display:flex;gap:9px;align-items:center;font-size:14px;cursor:pointer}
+.chk input{width:18px;height:18px;accent-color:var(--pen)}
+.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
+.btn{appearance:none;border:2px solid var(--pen);border-radius:12px 9px 13px 10px;padding:10px 16px;font:750 14.5px var(--f);cursor:pointer;background:var(--sheet);color:var(--pen);transition:transform .1s,box-shadow .1s}
+.btn:hover{transform:translate(-1px,-1px);box-shadow:3px 3px 0 color-mix(in srgb,var(--pen) 35%,transparent)}
+.btn.primary{background:var(--pen);color:var(--pen-ink)}
+.btn.hl{background:var(--hl);border-color:var(--hl);color:var(--stk-ink)}
+:root[data-theme=dark] .btn.hl{color:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .btn.hl{color:#fff}}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
+.samplenote{font:16px var(--h);color:var(--mute)}
+/* banners */
+#fatal,#trust,#okbanner{display:none;margin:22px 0 14px;padding:14px 18px 14px 56px;border-radius:8px;position:relative;font-weight:700;border:2px solid}
+#fatal:before,#trust:before,#okbanner:before{position:absolute;left:14px;top:12px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:900 17px var(--f);color:#fff}
+#fatal{background:var(--bad-bg);border-color:var(--bad);color:var(--bad)} #fatal:before{content:"!";background:var(--bad)}
+#trust{background:var(--bad-bg);border-color:var(--bad);color:var(--bad);font-size:17px} #trust:before{content:"✗";background:var(--bad)}
+#okbanner{background:var(--good-bg);border-color:var(--good);color:var(--good)} #okbanner:before{content:"✓";background:var(--good)}
+#okbanner h2{margin:0;font:800 18px var(--f);letter-spacing:.01em}
+#okbanner p{margin:3px 0 0;color:var(--mute);font-weight:500}
+/* tiles */
+.strip{display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(min-width:900px){.strip{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.tile{position:relative;background:var(--sheet);border-radius:3px;box-shadow:var(--shadow);padding:16px 14px 12px;min-width:0}
+.tile:before{content:"";position:absolute;top:-8px;left:16px;width:46px;height:16px;background:color-mix(in srgb,var(--hl2) 65%,transparent);transform:rotate(-4deg)}
+.tile:nth-child(2n):before{background:color-mix(in srgb,var(--hl) 60%,transparent);transform:rotate(3deg);left:auto;right:16px}
+.tile .k{font:16px/1.15 var(--h);color:var(--mute)}
+.tile .v{font:800 clamp(21px,2.6vw,27px) var(--f);letter-spacing:-.02em;margin-top:6px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.tile.good .v{color:var(--good)} .tile.warn .v{color:var(--warn)} .tile.bad .v{color:var(--bad)}
+/* sections */
+.sec{margin:32px 0 6px;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.sec h2{margin:0;font:800 21px var(--f);letter-spacing:-.015em;background:linear-gradient(transparent 62%,var(--hl2) 62%,var(--hl2) 90%,transparent 90%);padding:0 .1em}
+.sec .aside{font:17px var(--h);color:var(--mute)}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{text-align:left;font:16px var(--h);color:var(--pen);padding:10px 12px;border-bottom:2px solid var(--rule);white-space:nowrap;font-weight:400}
+td{padding:9px 12px;border-bottom:1px solid var(--rule);white-space:nowrap}
+tbody tr:hover td{background:color-mix(in srgb,var(--hl2) 22%,transparent)}
 td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
-textarea{width:100%;min-height:130px;font:12px/1.45 ui-monospace,Menlo,monospace;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px}
-.cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-@media(max-width:800px){.cols{grid-template-columns:1fr}}
-.settings{display:flex;flex-wrap:wrap;gap:14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
-.settings label{font-size:13px;display:flex;gap:6px;align-items:center}
-input[type=number],input[type=date]{width:90px;padding:4px;border:1px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink)}
-input[type=date]{width:140px}
-button{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:9px 18px;font-size:15px;cursor:pointer}
-button.ghost{background:transparent;color:var(--accent);border:1px solid var(--accent)}
-#trust{display:none;background:var(--bad);color:#fff;padding:14px 18px;border-radius:10px;font-weight:700;font-size:18px;margin:14px 0}
-#fatal{display:none;background:var(--bad);color:#fff;padding:14px 18px;border-radius:10px;font-weight:700;margin:14px 0}
-.note{font-size:13px;opacity:.75}
-ul.flat{margin:6px 0;padding-left:20px;font-size:14px}
-.ok{color:var(--accent);font-weight:700}
-footer{margin-top:40px;font-size:12px;opacity:.65}
-.day{margin:10px 0}
-.day h3{margin:10px 0 4px;font-size:14px}
+#week td:first-child{font-weight:700}
+#recon{padding:12px 16px 14px;border-top:1px dashed var(--line);font-size:14px;color:var(--mute);margin:0}
+.ok{color:var(--good);font-weight:800}
+/* days */
+#daysbox{display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){#daysbox{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.day{position:relative;background:var(--sheet);border-radius:0 0 6px 6px;box-shadow:var(--shadow);margin-top:8px;overflow-x:auto}
+.day:before{content:"";position:absolute;left:0;right:0;top:-7px;height:8px;background:radial-gradient(circle at 7px 8px,var(--sheet) 6.5px,transparent 7px) 0 0/14px 8px repeat-x}
+.day h3{margin:0;padding:12px 14px 6px;font-size:13.5px;font-weight:650;color:var(--mute);white-space:normal}
+/* sticky notes */
+.notes{display:grid;gap:22px;grid-template-columns:minmax(0,1fr);margin-top:14px}
+@media(min-width:900px){.notes{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.stk{position:relative;padding:18px 16px 16px;color:var(--stk-ink);box-shadow:0 12px 20px -14px rgba(0,0,0,.45),0 1px 1px rgba(0,0,0,.08);border-radius:2px 2px 14px 2px;min-width:0}
+.stk:before{content:"";position:absolute;top:-9px;left:50%;margin-left:-34px;width:68px;height:18px;background:rgba(255,255,255,.55);transform:rotate(-2deg)}
+.stk.pink{background:var(--stk-pink);transform:rotate(-1deg)} .stk.mint{background:var(--stk-mint);transform:rotate(.8deg)} .stk.blue{background:var(--stk-blue);transform:rotate(-.6deg)}
+.stk h3{margin:0 0 8px;font:22px/1.1 var(--h)}
+.stk .cnt{font:15px var(--h);opacity:.75}
+ul.flat{margin:0;padding-left:18px;font-size:13.5px;overflow-wrap:anywhere}
+ul.flat li{margin:4px 0}
+ul.flat code{font:12px var(--m);background:rgba(255,255,255,.45);padding:0 4px;border-radius:3px}
+/* self-audit */
+#selfaudit{list-style:none;margin:0;padding:14px 16px;display:flex;flex-wrap:wrap;gap:8px}
+#selfaudit li{font:650 13px var(--f);padding:5px 11px;border-radius:999px;border:1.5px solid}
+#selfaudit li.ok{color:var(--good);background:var(--good-bg);border-color:color-mix(in srgb,var(--good) 40%,transparent)}
+#selfaudit li.up{color:var(--bad);background:var(--bad-bg);border-color:color-mix(in srgb,var(--bad) 40%,transparent)}
+.empty{text-align:center;padding:42px 18px;color:var(--mute);margin-top:22px}
+.empty b{display:block;font:28px var(--h);color:var(--pen);font-weight:400;margin-bottom:4px}
+.hidden{display:none}
+footer{color:var(--dim);font-size:13px;padding:30px 0 54px;margin-top:42px;border-top:2px solid var(--rule);display:grid;gap:8px}
+footer a{color:var(--mute)}
+.fade{animation:fade .35s ease both}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media print{.bar,.inputs,.actions,footer a,.scrawl,details.paste{display:none!important}body{background:#fff;color:#000}.sheet,.day,.tile,.jarcard{box-shadow:none;border:1px solid #ccc;transform:none}.stk{transform:none;box-shadow:none;border:1px solid #ccc}}
 </style>
 </head>
 <body>
-<header>
-  <h1>The Tip Splitter</h1>
-  <span class="sub">tip pools split by the minute, to the cent — managers never included</span>
-  <span class="badge">SAMPLE DATA — fictional</span>
-</header>
-<main>
-  <div id="fatal"></div>
-  <div id="trust">DO NOT TRUST THIS SHEET — a displayed number no longer matches the raw inputs. The payout sheet is withheld.</div>
+<header class="bar"><div class="wrap">
+  <span class="logo" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="color:var(--pen)"><path d="M13 7.5h14.5"/><path d="M14.5 8c-.6 4-5 6.5-5 15.2 0 7.5 4.3 10.6 10.6 10.6s10.4-3.3 10.4-10.8c0-8.6-4.2-11-4.9-15"/><path d="M11 24.5c3 1.4 15.5 1.6 18.6-.2" stroke="var(--hl)" stroke-width="5" opacity=".9"/><path d="M20 15.5v10M17.2 18.2c0-1.5 1.3-2.3 2.8-2.3s2.9.8 2.9 2.2"/></svg></span>
+  <b>The Tip Splitter</b><span class="pill hide-s">● runs offline · files stay on your computer</span>
+  <span class="sp"></span>
+  <a class="lnk hide-s" href="https://jonathangeorgegatz.github.io/tools/" target="_blank" rel="noopener">More free tools</a>
+  <button class="tbtn" id="theme" aria-label="Toggle dark mode">◐</button>
+</div></header>
 
-  <div class="strip" id="tiles"></div>
+<main class="wrap">
+  <section class="hero">
+    <div>
+      <div class="eyebrow">Build It With AI · Episode 24 · free tool</div>
+      <h1>Every tip, split by the minute — <em>to the cent.</em></h1>
+      <p class="sub">Drop in a week of shifts and the daily tips. The pool splits by minutes worked and role points, the kitchen gets its tip-out, managers never touch it, and every day re-adds to the cent. Anything it can't read is refused by row and reason.</p>
+      <div class="scrawl" aria-hidden="true"><svg class="arr" width="54" height="26" viewBox="0 0 54 26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 18c10-12 26-14 46-6"/><path d="M41 5.5l7.5 6.6-9.4 3.4"/></svg><span>who gets what, in one jar</span></div>
+    </div>
+    <div class="jarcard" aria-live="polite">
+      <svg id="jar" viewBox="0 0 150 190" width="150" height="190" role="img" aria-label="Tip jar"></svg>
+      <div>
+        <h3 id="jartitle">This week's jar</h3>
+        <ul class="jarlegend" id="jarlegend"><li class="jarnote">Empty — press “Try the sample business” or drop in your week.</li></ul>
+      </div>
+    </div>
+  </section>
 
-  <h2>Weekly payout sheet</h2>
-  <table id="week"><thead><tr><th>Employee</th><th class="r">Pool payout</th><th class="r">Tip-out</th><th class="r">Week total</th></tr></thead><tbody></tbody></table>
-  <p class="note" id="recon"></p>
+  <div class="inputs">
+    <div class="grid2">
+      <div class="sheet pad">
+        <p class="step"><span class="circ">1</span>Shifts</p>
+        <label class="drop" id="dropshifts"><input type="file" id="fshifts" accept=".csv,text/csv,text/plain" aria-label="Choose your shifts CSV">
+          <span class="ico" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/></svg></span>
+          <span><h4>Shifts CSV</h4><span class="hint">Drop the file here or click to choose.</span>
+          <div class="cols">date,employee,role,start,end</div><div class="state" id="stateshifts"></div></span></label>
+        <details class="paste"><summary>or paste it</summary>
+          <p class="note">Shifts — date,employee,role,start,end (24h; an end before its start crosses midnight)</p><textarea id="shifts" spellcheck="false"></textarea></details>
+      </div>
+      <div class="sheet pad">
+        <p class="step"><span class="circ">2</span>Tips</p>
+        <label class="drop" id="droptips"><input type="file" id="ftips" accept=".csv,text/csv,text/plain" aria-label="Choose your tips CSV">
+          <span class="ico" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v5M18 9.5v5"/></svg></span>
+          <span><h4>Tips CSV</h4><span class="hint">Drop the file here or click to choose.</span>
+          <div class="cols">date,card_tips,cash_tips</div><div class="state" id="statetips"></div></span></label>
+        <details class="paste"><summary>or paste it</summary>
+          <p class="note">Tips — date,card_tips,cash_tips (one row per day)</p><textarea id="tips" spellcheck="false"></textarea></details>
+      </div>
+    </div>
 
-  <h2>Day by day</h2>
-  <div id="daysbox"></div>
-
-  <h2>Refused rows (fix these, then run again)</h2>
-  <ul class="flat" id="refusals"></ul>
-
-  <h2>Judgment pile (a human decides)</h2>
-  <ul class="flat" id="judgments"></ul>
-
-  <h2>Excluded by law</h2>
-  <ul class="flat" id="excluded"></ul>
-
-  <h2>Settings</h2>
-  <div class="settings" id="settingsui">
-    <label>Window <input type="date" id="ws"> to <input type="date" id="we"></label>
-    <label>Kitchen tip-out % <input type="number" id="tpct" min="0" max="50"></label>
-    <label>Server pts <input type="number" id="pS" min="0"></label>
-    <label>Bartender pts <input type="number" id="pB" min="0"></label>
-    <label>Busser pts <input type="number" id="pU" min="0"></label>
-    <label><input type="checkbox" id="cash"> declared cash joins the pool</label>
-    <label><input type="checkbox" id="mid"> split shifts at midnight</label>
-    <button id="run">Run the split</button>
-    <button class="ghost" id="demo">Tamper demo (wreck a number on purpose)</button>
+    <div class="sheet pad" style="margin-top:22px">
+      <p class="step"><span class="circ">3</span>Your house rules</p>
+      <div class="settings" id="settingsui">
+        <div class="fld wide"><span class="lab">Pay window</span><div class="dates"><input type="date" id="ws" aria-label="Window start"><span>to</span><input type="date" id="we" aria-label="Window end"></div></div>
+        <div class="fld"><label for="tpct">Kitchen tip-out %</label><input type="number" id="tpct" min="0" max="50"></div>
+        <div class="fld"><label for="pS">Server points</label><input type="number" id="pS" min="0"></div>
+        <div class="fld"><label for="pB">Bartender points</label><input type="number" id="pB" min="0"></div>
+        <div class="fld"><label for="pU">Busser points</label><input type="number" id="pU" min="0"></div>
+        <label class="chk"><input type="checkbox" id="cash"> declared cash joins the pool</label>
+        <label class="chk"><input type="checkbox" id="mid"> split shifts at midnight</label>
+      </div>
+      <div class="actions">
+        <button class="btn hl" id="loadsample">Try the sample business</button>
+        <button class="btn primary" id="run">Run the split</button>
+        <button class="btn" id="demo">Tamper demo (wreck a number on purpose)</button>
+        <span class="sp"></span>
+        <span class="grp"><button class="btn" id="csv" disabled>Download payout sheet (CSV)</button>
+        <button class="btn" id="print" disabled>Print / PDF</button></span>
+      </div>
+      <p class="samplenote" id="samplenote" style="margin:10px 0 0">Sample: the Gristmill Diner's week · 35 shifts · fictional (@example.com)</p>
+    </div>
   </div>
 
-  <h2>Your data</h2>
-  <div class="cols">
-    <div><p class="note">Shifts — date,employee,role,start,end (24h; an end before its start crosses midnight)</p><textarea id="shifts"></textarea></div>
-    <div><p class="note">Tips — date,card_tips,cash_tips (one row per day)</p><textarea id="tips"></textarea></div>
+  <div class="sheet empty fade" id="empty"><b>Nothing split yet</b>Drop in your two files, or press “Try the sample business” to split a made-up diner's week.</div>
+
+  <div id="out" class="hidden">
+    <div id="fatal" role="alert"></div>
+    <div id="trust" role="alert">DO NOT TRUST THIS SHEET — a displayed number no longer matches the raw inputs. The payout sheet is withheld.</div>
+    <div id="okbanner"><h2>THE SHEET RE-ADDS TO THE CENT</h2><p id="okwhy"></p></div>
+
+    <div id="results">
+      <div class="strip fade" id="tiles"></div>
+
+      <div class="sec"><h2>Weekly payout sheet</h2><span class="aside">pool payout + tip-out = week total</span></div>
+      <div class="sheet tbl fade"><table id="week"><thead><tr><th>Employee</th><th class="r">Pool payout</th><th class="r">Tip-out</th><th class="r">Week total</th></tr></thead><tbody></tbody></table>
+      <p class="note" id="recon"></p></div>
+
+      <div class="sec"><h2>Day by day</h2><span class="aside">every day re-adds on its own</span></div>
+      <div id="daysbox"></div>
+
+      <div class="sec"><h2>The notes a human reads</h2><span class="aside">before payday</span></div>
+      <div class="notes">
+        <div class="stk pink fade"><h3>Refused rows <span class="cnt" id="n_ref"></span></h3><p class="note" style="color:inherit;opacity:.75;margin:0 0 6px">fix these, then run again</p><ul class="flat" id="refusals"></ul></div>
+        <div class="stk mint fade"><h3>Judgment pile <span class="cnt" id="n_jud"></span></h3><p class="note" style="color:inherit;opacity:.75;margin:0 0 6px">a human decides</p><ul class="flat" id="judgments"></ul></div>
+        <div class="stk blue fade"><h3>Excluded by law <span class="cnt" id="n_exc"></span></h3><p class="note" style="color:inherit;opacity:.75;margin:0 0 6px">managers & owners never share</p><ul class="flat" id="excluded"></ul></div>
+      </div>
+
+      <div class="sec"><h2>Self-audit</h2><span class="aside">checked on every run</span></div>
+      <div class="sheet fade"><ul id="selfaudit"></ul></div>
+    </div>
   </div>
 
-  <footer>Free giveaway from “Build It With AI”. Every name and number on this page is fictional sample data (@example.com). The split runs entirely in your browser; nothing is uploaded. It splits what you give it — keep the clock data and the tips honest, and have a human read the judgment pile. Not legal advice: tip-pool law varies by state; managers and supervisors never take from the pool (FLSA 3(m)(2)(B)).</footer>
+  <footer>
+    <div>Free giveaway from “Build It With AI”. Every name and number in the sample is fictional (@example.com). The split runs entirely in your browser; nothing is uploaded. It splits what you give it — keep the clock data and the tips honest, and have a human read the judgment pile.</div>
+    <div>Not legal advice: tip-pool law varies by state; managers and supervisors never take from the pool (FLSA 3(m)(2)(B)).</div>
+    <div>Made on <a href="https://www.youtube.com/@jonathangatz" target="_blank" rel="noopener">Build It With AI</a> · <a href="https://jonathangeorgegatz.github.io/tools/" target="_blank" rel="noopener">all the free tools</a></div>
+  </footer>
 </main>
+
 <script>/* The Tip Splitter — engine v3 (the law in LAW.md). Integer cents everywhere.
    Works in the browser (window.TipEngine) and in Node (module.exports). */
 (function (root) {
@@ -365,9 +559,12 @@ const DEFAULTS = {
   "midnight_rule": "split"
 };
 
+
 const $ = id => document.getElementById(id);
 const money = c => "$" + (c/100).toLocaleString("en-US", {minimumFractionDigits:2, maximumFractionDigits:2});
-let model = null, tampered = false;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let model = null, tampered = false, lastVerified = null;
+const JAR_COLORS = ["#ff8fb8","#7fdcb4","#8fb3ff","#c7a8ff","#ffb38a","#6fcfd6","#f59ac9","#a9d98a","#9aa7ff","#ffa3a3"];
 
 function settingsFromUI(){
   return {
@@ -387,11 +584,46 @@ function uiFromSettings(S){
   $("cash").checked=S.cash_in_pool; $("mid").checked=S.midnight_rule==="split";
 }
 
+/* the hand-drawn jar: one band per person, height = their share of the week */
+function drawJar(r, withheld){
+  const svg=$("jar"), pen="var(--pen)";
+  const outline='<path d="M44 18h62" stroke="'+pen+'" stroke-width="3.2" stroke-linecap="round" fill="none"/>'+
+    '<path d="M48 19c-1 9-26 22-26 70 0 52 20 84 53 84s53-31 53-85c0-47-25-60-26-69" stroke="'+pen+'" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>'+
+    '<path d="M46 26c8 3 50 3 58 0" stroke="'+pen+'" stroke-width="2" stroke-linecap="round" fill="none" opacity=".6"/>';
+  let bands="", legend="";
+  const clip='<clipPath id="jarclip"><path d="M48 19c-1 9-26 22-26 70 0 52 20 84 53 84s53-31 53-85c0-47-25-60-26-69z"/></clipPath>';
+  if(r && !r.fatal && !withheld && r.totals.pool>0){
+    const people=Object.entries(r.week_totals).sort((a,b)=>b[1]-a[1]);
+    const top=40, bottom=172, H=(bottom-top)*0.92; let y=bottom;
+    people.forEach(([e,c],i)=>{
+      const h=c/r.totals.pool*H, col=JAR_COLORS[i%JAR_COLORS.length];
+      bands+='<rect x="0" y="'+(y-h).toFixed(2)+'" width="150" height="'+h.toFixed(2)+'" fill="'+col+'" opacity=".85"/>';
+      bands+='<path d="M20 '+(y-h).toFixed(2)+' q30 -3 55 0 t55 0" stroke="rgba(0,0,0,.18)" stroke-width="1" fill="none"/>';
+      y-=h;
+      if(i<8) legend+='<li><span><i style="background:'+col+'"></i>'+esc(e)+'</span><b>'+money(c)+'</b></li>';
+    });
+    if(people.length>8) legend+='<li class="jarnote">+ '+(people.length-8)+' more on the payout sheet</li>';
+    $("jartitle").textContent="This week's jar · "+money(r.totals.pool);
+  } else if (withheld){
+    legend='<li class="jarnote">Withheld — a number on the sheet no longer matches the raw inputs.</li>';
+    $("jartitle").textContent="Jar sealed";
+  } else if (r && r.fatal){
+    legend='<li class="jarnote">Nothing to split yet — see the message below.</li>';
+    $("jartitle").textContent="This week's jar";
+  }
+  svg.innerHTML='<defs>'+clip+'</defs><g clip-path="url(#jarclip)">'+bands+'</g>'+outline+
+    '<text x="75" y="12" text-anchor="middle" font-size="12" fill="currentColor" style="font-family:var(--h);fill:var(--mute)">TIPS</text>';
+  if(legend) $("jarlegend").innerHTML=legend;
+}
+
 function render(r){
+  $("empty").classList.add("hidden"); $("out").classList.remove("hidden");
   $("fatal").style.display = r.fatal ? "block" : "none";
   if (r.fatal){ $("fatal").textContent = r.fatal; ["tiles","daysbox"].forEach(i=>$(i).innerHTML="");
     $("week").tBodies[0].innerHTML=""; ["refusals","judgments","excluded"].forEach(i=>$(i).innerHTML="");
-    $("recon").textContent=""; return; }
+    $("recon").textContent=""; $("results").style.display="none"; $("okbanner").style.display="none";
+    $("csv").disabled=true; $("print").disabled=false; drawJar(r,false); return; }
+  $("results").style.display="";
   const t=$("tiles"); t.innerHTML="";
   const mk=(k,v,cls)=>{const d=document.createElement("div");d.className="tile "+(cls||"");d.innerHTML=`<div class="k">${k}</div><div class="v">${v}</div>`;t.appendChild(d);};
   mk("Week pool", money(r.totals.pool), "good");
@@ -422,6 +654,19 @@ function render(r){
   $("refusals").innerHTML = r.refusals.map(x=>`<li><b>${x.kind} line ${x.line}:</b> ${x.reason} — <code>${x.raw}</code></li>`).join("") || "<li>none</li>";
   $("judgments").innerHTML = r.judgments.map(x=>`<li>${x.detail}</li>`).join("") || "<li>empty</li>";
   $("excluded").innerHTML = r.excluded.map(x=>`<li>${x.employee} (${x.role}) on ${x.date} — never shares in the pool</li>`).join("") || "<li>none</li>";
+  $("n_ref").textContent="· "+r.refusals.length; $("n_jud").textContent="· "+r.judgments.length; $("n_exc").textContent="· "+r.excluded.length;
+  $("csv").disabled=false; $("print").disabled=false;
+  drawJar(r,false);
+}
+
+function selfAudit(r, verified){
+  const checks=[
+    [r.reconciles, "re-adds to the cent (payouts + tip-out = pool)"],
+    [verified, verified ? "displayed sheet = recomputed from the raw inputs" : "displayed sheet ≠ raw inputs — withheld"],
+    [true, "managers & owners excluded: "+r.excluded.length+" shift"+(r.excluded.length===1?"":"s")],
+    [true, "refused rows listed: "+r.refusals.length]
+  ];
+  $("selfaudit").innerHTML=checks.map(([ok,txt])=>`<li class="${ok?"ok":"up"}">${ok?"✓":"✗"} ${esc(txt)}</li>`).join("");
 }
 
 function verifyPass(){
@@ -433,24 +678,41 @@ function verifyPass(){
     $("trust").style.display="block";
     $("week").tBodies[0].innerHTML="";
     $("recon").textContent="Payout sheet withheld.";
+    $("okbanner").style.display="none";
+    $("csv").disabled=true;
+    drawJar(model,true);
     if (!tampered) console.error("verify pass tripped without the tamper demo — investigate");
   } else {
     $("trust").style.display="none";
+    $("okbanner").style.display="block";
+    $("okwhy").textContent=`Payouts ${money(model.totals.paid)} + kitchen tip-out ${money(model.totals.tipout)} = pool ${money(model.totals.pool)}. `+
+      `${model.refusals.length} refused row${model.refusals.length===1?"":"s"} and ${model.judgments.length} item${model.judgments.length===1?"":"s"} in the judgment pile — a human reads those before payday.`;
+    if(!model.reconciles){ $("okbanner").style.display="none"; }
   }
+  lastVerified=same; selfAudit(model, same);
   return same;
 }
 
+function needFiles(){
+  if($("shifts").value.trim() && $("tips").value.trim()) return false;
+  $("empty").classList.add("hidden"); $("out").classList.remove("hidden");
+  $("fatal").style.display="block"; $("fatal").textContent="Add both files — the shifts and the daily tips — then run the split.";
+  $("trust").style.display="none"; $("okbanner").style.display="none"; $("results").style.display="none";
+  return true;
+}
 function run(){
   tampered=false;
+  if(needFiles()){ model=null; window.__model=null; return; }
   model = TipEngine.audit($("shifts").value, $("tips").value, settingsFromUI());
   render(model);
   if(!model.fatal) verifyPass();
   window.__model = model;
 }
+function jump(){ if(window.innerWidth<900){ const o=$("out"); if(o&&o.scrollIntoView) o.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"}); } }
 
-$("run").addEventListener("click", run);
+$("run").addEventListener("click", ()=>{ run(); jump(); });
 $("demo").addEventListener("click", ()=>{
-  if(!model || model.fatal) return;
+  if(!model || model.fatal || !$("shifts").value.trim() || !$("tips").value.trim()) return;
   tampered=true;
   const days=Object.keys(model.days); if(!days.length) return;
   const d=model.days[days[0]]; const emp=Object.keys(d.payouts)[0];
@@ -460,11 +722,51 @@ $("demo").addEventListener("click", ()=>{
   const ok = verifyPass();
   if (ok) console.error("TAMPER DEMO FAILED TO TRIP — the alarm is broken");
 });
+$("loadsample").addEventListener("click", ()=>{
+  $("shifts").value = SAMPLE_SHIFTS.trim();
+  $("tips").value = SAMPLE_TIPS.trim();
+  uiFromSettings(DEFAULTS);
+  loaded("shifts","gristmill-shifts.csv",$("shifts").value); loaded("tips","gristmill-tips.csv",$("tips").value);
+  run(); jump();
+});
+function loaded(which,name,text){
+  $("state"+which).textContent="✓ "+name+" · "+Math.max(0,text.trim().split(/\r?\n/).length-1)+" rows";
+  $("drop"+which).classList.add("loaded");
+}
+function hook(which){
+  const input=$("f"+which), drop=$("drop"+which);
+  const read=f=>{const rd=new FileReader();rd.onload=()=>{ $(which).value=String(rd.result).replace(/^﻿/,"").trim(); loaded(which,f.name,$(which).value);
+    if($("shifts").value.trim() && $("tips").value.trim()){ run(); jump(); }
+    else $("samplenote").textContent="Now add the "+($("shifts").value.trim()?"tips":"shifts")+" file."; }; rd.readAsText(f);};
+  input.addEventListener("change",e=>{const f=e.target.files[0]; if(f) read(f);});
+  ["dragenter","dragover"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add("over")}));
+  ["dragleave","drop"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove("over")}));
+  drop.addEventListener("drop",e=>{const f=e.dataTransfer&&e.dataTransfer.files[0]; if(f) read(f);});
+}
+hook("shifts"); hook("tips");
+["ws","we","tpct","pS","pB","pU","cash","mid"].forEach(id=>$(id).addEventListener("change",()=>{ if(model) run(); }));
+$("csv").addEventListener("click",()=>{
+  if(!model || model.fatal || lastVerified===false) return;
+  const tipByEmp={}, payByEmp={};
+  for(const d of Object.values(model.days)){
+    for(const [e,c] of Object.entries(d.payouts)) payByEmp[e]=(payByEmp[e]||0)+c;
+    for(const [e,c] of Object.entries(d.tipout_shares)) tipByEmp[e]=(tipByEmp[e]||0)+c;
+  }
+  const rows=[["employee","pool_payout","tipout","week_total"]];
+  for(const e of Object.keys(model.week_totals).sort()) rows.push([e,((payByEmp[e]||0)/100).toFixed(2),((tipByEmp[e]||0)/100).toFixed(2),(model.week_totals[e]/100).toFixed(2)]);
+  rows.push([]); rows.push(["refused_row","line","reason","raw"]);
+  model.refusals.forEach(x=>rows.push([x.kind,x.line,x.reason,x.raw]));
+  rows.push([]); rows.push(["judgment_pile","","",""]);
+  model.judgments.forEach(x=>rows.push([x.detail,"","",""]));
+  const blob=new Blob([rows.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(",")).join("\n")+"\n"],{type:"text/csv"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="tip-payout-sheet.csv"; document.body.appendChild(a); a.click(); a.remove();
+});
+$("print").addEventListener("click",()=>window.print());
+$("theme").addEventListener("click",()=>{const d=document.documentElement;
+  d.dataset.theme=(d.dataset.theme==="dark"||(!d.dataset.theme&&matchMedia("(prefers-color-scheme: dark)").matches))?"light":"dark";});
 
-$("shifts").value = SAMPLE_SHIFTS.trim();
-$("tips").value = SAMPLE_TIPS.trim();
 uiFromSettings(DEFAULTS);
-run();
+drawJar(null,false);
 window.__ready = true;
 </script>
 </body>
